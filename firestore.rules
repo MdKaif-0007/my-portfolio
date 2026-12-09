@@ -37,6 +37,17 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    match /push_tokens/{tokenId} {
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasAll(['token', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['token', 'email', 'platform', 'updatedAt'])
+        && request.resource.data.token is string
+        && request.resource.data.token.size() > 10
+        && request.resource.data.updatedAt == request.time;
+
+      allow read, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

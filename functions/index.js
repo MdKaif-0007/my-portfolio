@@ -1,9 +1,12 @@
 import { initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { getMessaging } from 'firebase-admin/messaging';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { defineSecret } from 'firebase-functions/params';
 import * as logger from 'firebase-functions/logger';
 
 initializeApp();
+const db = getFirestore();
 
 // Secrets configured via: firebase functions:secrets:set <SECRET_NAME>
 const EMAIL_API_KEY = defineSecret('EMAIL_API_KEY');
@@ -183,6 +186,90 @@ async function sendWhatsAppAlert({ inquiryId, inquiry }) {
   logger.info('WhatsApp notification sent successfully.', { inquiryId, to: ownerWhatsApp });
 }
 
+/**
+ * Send FCM Web Push notifications to all registered owner devices in `push_tokens`
+ * and remove any invalid or expired tokens returned by FCM.
+ */
+async function sendPushAlert({ inquiryId, inquiry }) {
+  const snapshot = await db.collection('push_tokens').get();
+  if (snapshot.empty) {
+    logger.info('Push notification skipped: no tokens registered in push_tokens.', { inquiryId });
+    return;
+  }
+
+  const tokenDocs = snapshot.docs
+    .map((docSnap) => ({
+      id: docSnap.id,
+      token: docSnap.data()?.token || docSnap.id,
+    }))
+    .filter((entry) => typeof entry.token === 'string' && entry.token.length > 0);
+
+  if (tokenDocs.length === 0) {
+    logger.info('Push notification skipped: push_tokens contained no valid tokens.', { inquiryId });
+    return;
+  }
+
+  const budgetText = formatBudgetINR(inquiry.budget);
+  const title = `New ${inquiry.service || 'Project'} Inquiry`;
+  const body = `${inquiry.name} (${budgetText}) - ${String(inquiry.message || '').slice(0, 90)}`;
+
+  const response = await getMessaging().sendEachForMulticast({
+    tokens: tokenDocs.map((entry) => entry.token),
+    notification: {
+      title,
+      body,
+    },
+    data: {
+      inquiryId: String(inquiryId),
+      service: String(inquiry.service || ''),
+      name: String(inquiry.name || ''),
+      budget: budgetText,
+      title,
+      body,
+      url: '/dashboard',
+    },
+    webpush: {
+      fcmOptions: {
+        link: '/dashboard',
+      },
+    },
+  });
+
+  const staleDeletions = [];
+  response.responses.forEach((res, idx) => {
+    if (!res.success) {
+      const code = res.error?.code;
+      if (
+        code === 'messaging/registration-token-not-registered' ||
+        code === 'messaging/invalid-registration-token'
+      ) {
+        const staleDocId = tokenDocs[idx].id;
+        staleDeletions.push(db.collection('push_tokens').doc(staleDocId).delete());
+      } else {
+        logger.warn('FCM send failed for token.', {
+          inquiryId,
+          code,
+          error: res.error?.message,
+        });
+      }
+    }
+  });
+
+  if (staleDeletions.length > 0) {
+    await Promise.allSettled(staleDeletions);
+    logger.info('Removed invalid/expired FCM tokens from push_tokens.', {
+      inquiryId,
+      removedCount: staleDeletions.length,
+    });
+  }
+
+  logger.info('Push notification multicast completed.', {
+    inquiryId,
+    successCount: response.successCount,
+    failureCount: response.failureCount,
+  });
+}
+
 export const notifyOnPortfolioInquiry = onDocumentCreated(
   {
     document: 'portfolio_inquiries/{inquiryId}',
@@ -211,9 +298,10 @@ export const notifyOnPortfolioInquiry = onDocumentCreated(
       createdAt: inquiry.createdAt ?? null,
     });
 
-    const [emailResult, whatsappResult] = await Promise.allSettled([
+    const [emailResult, whatsappResult, pushResult] = await Promise.allSettled([
       sendEmailAlert({ inquiryId, inquiry }),
       sendWhatsAppAlert({ inquiryId, inquiry }),
+      sendPushAlert({ inquiryId, inquiry }),
     ]);
 
     if (emailResult.status === 'rejected') {
@@ -227,6 +315,13 @@ export const notifyOnPortfolioInquiry = onDocumentCreated(
       logger.error('Failed to send WhatsApp alert for portfolio inquiry.', {
         inquiryId,
         error: whatsappResult.reason?.message ?? String(whatsappResult.reason),
+      });
+    }
+
+    if (pushResult.status === 'rejected') {
+      logger.error('Failed to send push notification alert for portfolio inquiry.', {
+        inquiryId,
+        error: pushResult.reason?.message ?? String(pushResult.reason),
       });
     }
   }

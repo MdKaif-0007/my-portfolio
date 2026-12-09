@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, LogOut, Mail, Phone, Search, Trash2 } from 'lucide-react';
+import { ArrowLeft, Bell, BellRing, ChevronDown, ChevronLeft, ChevronRight, LogOut, Mail, Phone, Search, Trash2 } from 'lucide-react';
 import { collection, deleteDoc, doc, onSnapshot } from 'firebase/firestore';
-import { auth, db } from '../firebase';
+import { auth, db, registerOwnerPushToken, subscribeForegroundPush } from '../firebase';
 import logo from '../assets/logo.png';
 
 const SERVICE_FILTERS = ['All', 'Website', 'Mobile App'];
@@ -41,6 +41,51 @@ export default function DashboardContact({ user, onLogout, onGoHome }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [expandedIds, setExpandedIds] = useState({});
+  const [pushLoading, setPushLoading] = useState(false);
+  const [pushStatus, setPushStatus] = useState(() => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
+    return Notification.permission;
+  });
+  const [pushFeedback, setPushFeedback] = useState('');
+
+  useEffect(() => {
+    if (!user) return undefined;
+    let unsubscribe = () => {};
+    let active = true;
+
+    subscribeForegroundPush((payload) => {
+      if (!active) return;
+      const title = payload?.notification?.title || payload?.data?.title || 'New Portfolio Inquiry';
+      const body = payload?.notification?.body || payload?.data?.body || '';
+      setPushFeedback(body ? `${title}: ${body}` : title);
+    }).then((unsub) => {
+      if (active) {
+        unsubscribe = unsub;
+      } else {
+        unsub?.();
+      }
+    });
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, [user]);
+
+  const handleEnablePush = async () => {
+    setPushLoading(true);
+    setPushFeedback('');
+    try {
+      const result = await registerOwnerPushToken();
+      setPushStatus(result.status);
+      setPushFeedback(result.message);
+    } catch (error) {
+      console.error('Failed to enable push notifications:', error);
+      setPushFeedback(error?.message || 'Could not enable push notifications.');
+    } finally {
+      setPushLoading(false);
+    }
+  };
 
   const toggleExpand = (id) => {
     setExpandedIds((prev) => ({
@@ -281,6 +326,45 @@ export default function DashboardContact({ user, onLogout, onGoHome }) {
           <p className="text-xs sm:text-sm md:text-base font-bold text-white/80 max-w-xl leading-relaxed">
             Real-time view of all leads submitted through your portfolio contact form.
           </p>
+        </div>
+
+        {/* Mobile / PWA Push Notification Bar */}
+        <div className="mb-6 sm:mb-8 bg-white text-black border-[3px] border-black rounded-2xl p-3.5 sm:p-4 shadow-[4px_4px_0px_#000] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl border-2 border-black bg-[#CCFF00] flex items-center justify-center shrink-0">
+              {pushStatus === 'granted' ? (
+                <BellRing size={17} className="text-black" />
+              ) : (
+                <Bell size={17} className="text-black" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-black leading-tight">
+                {pushStatus === 'granted'
+                  ? 'PWA Push Alerts Enabled'
+                  : 'Get Mobile Push Alerts for New Leads'}
+              </p>
+              <p className="text-[11px] font-bold text-black/65 mt-0.5 break-words">
+                {pushFeedback ||
+                  (pushStatus === 'granted'
+                    ? 'Tap Refresh Token anytime to re-sync this device.'
+                    : 'Allow notifications on this installed PWA device to receive instant lead alerts.')}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleEnablePush}
+            disabled={pushLoading || pushStatus === 'unsupported'}
+            className="px-4 py-2 text-[11px] sm:text-xs font-black uppercase bg-[#CCFF00] hover:bg-black hover:text-white text-black border-2 border-black rounded-xl shadow-[2px_2px_0px_#000] transition-colors cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {pushLoading
+              ? 'Enabling...'
+              : pushStatus === 'granted'
+                ? 'Refresh Token'
+                : 'Enable Push Alerts'}
+          </button>
         </div>
 
         {/* Summary Stats */}
