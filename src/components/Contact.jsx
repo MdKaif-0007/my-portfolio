@@ -24,11 +24,17 @@ export default function Contact() {
   const handleBudgetInput = (e) => {
     const digits = e.target.value.replace(/[^\d]/g, '');
     if (!digits) {
-      setBudget(String(MIN_BUDGET));
+      setBudget('');
       return;
     }
     const clamped = Math.min(MAX_BUDGET, Number(digits));
     setBudget(String(clamped));
+  };
+
+  const handleBudgetBlur = () => {
+    if (budget === '' || Number(budget) < MIN_BUDGET) {
+      setBudget(String(MIN_BUDGET));
+    }
   };
 
   const handleSliderChange = (e) => {
@@ -396,6 +402,7 @@ export default function Contact() {
                       id="budget-input"
                       value={formattedBudget}
                       onChange={handleBudgetInput}
+                      onBlur={handleBudgetBlur}
                       placeholder="Set budget"
                       className="w-full bg-transparent text-black placeholder-black/40 focus:outline-none text-sm font-black text-right"
                     />
