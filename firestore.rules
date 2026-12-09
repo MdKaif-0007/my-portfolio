@@ -1,0 +1,44 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /portfolio_inquiries/{inquiryId} {
+      allow create: if request.resource.data.keys().hasAll([
+          'service',
+          'name',
+          'phone',
+          'email',
+          'budget',
+          'message',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'service',
+          'name',
+          'phone',
+          'email',
+          'budget',
+          'message',
+          'createdAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() > 0
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 0
+        && request.resource.data.budget is number
+        && request.resource.data.budget >= 0
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.createdAt == request.time;
+
+      allow read, delete: if request.auth != null;
+      allow update: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
