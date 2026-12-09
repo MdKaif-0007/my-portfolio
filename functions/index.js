@@ -45,7 +45,7 @@ async function sendEmailAlert({ inquiryId, inquiry }) {
   }
 
   const budgetText = formatBudgetINR(inquiry.budget);
-  const subject = `New Portfolio Inquiry: ${inquiry.service} (${budgetText}) — ${inquiry.name}`;
+  const subject = `New Portfolio Inquiry: ${inquiry.service} (${budgetText}) - ${inquiry.name}`;
 
   const html = `
     <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #111;">

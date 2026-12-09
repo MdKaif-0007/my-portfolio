@@ -325,7 +325,7 @@ export default function Hero() {
           </div>
 
           {/* Decorative Arrow Right */}
-          <div className="absolute top-[33%] right-[2%] md:right-[12%] w-16 h-16 md:w-28 md:h-28 z-20">
+          <div className="absolute top-[33%] md:top-[3%] right-[2%] md:right-[12%] w-16 h-16 md:w-28 md:h-28 z-20">
             <ArrowGreenRight />
           </div>
 

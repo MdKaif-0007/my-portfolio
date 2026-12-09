@@ -483,7 +483,7 @@ export default function DashboardContact({ user, onLogout, onGoHome }) {
               <div className="mt-8 bg-white text-black border-[3px] border-black rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_#000] flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 text-xs font-black">
                   <span>
-                    Showing {startItem}–{endItem} of {filteredInquiries.length}
+                    Showing {startItem}-{endItem} of {filteredInquiries.length}
                   </span>
                   <label className="inline-flex items-center gap-2 text-black/75">
                     <span>Per page:</span>

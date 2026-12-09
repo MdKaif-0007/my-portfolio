@@ -20,7 +20,7 @@ const experiences = [
     role: 'Frontend Developer',
     company: 'WebPulse Studio',
     period: '2020 - 2022',
-    details: 'Built multi-category D2C e-commerce storefronts and Firebase-backed web applications like CartCraft—featuring variant swatches, PIN delivery checks, and slide-over cart drawers—alongside printable reporting flows and responsive UI systems.',
+    details: 'Built multi-category D2C e-commerce storefronts and Firebase-backed web applications like CartCraft, featuring variant swatches, PIN delivery checks, and slide-over cart drawers, alongside printable reporting flows and responsive UI systems.',
     tech: ['React.js', 'Vite', 'Tailwind CSS', 'Firebase', 'React Router', 'react-to-print']
   },
 ];

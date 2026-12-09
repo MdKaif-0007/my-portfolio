@@ -1,6 +1,8 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Mail, Phone } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { CheckCircle2, Mail, Phone, X } from 'lucide-react';
+import Confetti from 'react-confetti';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 
@@ -17,6 +19,36 @@ export default function Contact() {
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState(null);
+  const [showSuccessDialog, setShowSuccessDialog] = useState(false);
+  const [windowSize, setWindowSize] = useState(() => ({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1200,
+    height: typeof window !== 'undefined' ? window.innerHeight : 800,
+  }));
+
+  useEffect(() => {
+    if (!showSuccessDialog) return;
+
+    const updateSize = () => {
+      setWindowSize({
+        width: window.innerWidth,
+        height: window.innerHeight,
+      });
+    };
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setShowSuccessDialog(false);
+      }
+    };
+
+    updateSize();
+    window.addEventListener('resize', updateSize);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('resize', updateSize);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showSuccessDialog]);
 
   const numericBudget = budget === '' ? MIN_BUDGET : Math.min(MAX_BUDGET, Math.max(MIN_BUDGET, Number(budget)));
   const budgetProgress = ((numericBudget - MIN_BUDGET) / (MAX_BUDGET - MIN_BUDGET)) * 100;
@@ -96,8 +128,9 @@ export default function Contact() {
       setMessage('');
       setSubmitStatus({
         type: 'success',
-        text: 'Inquiry sent! Thank you — we will reply within 24 hours.',
+        text: 'Inquiry sent! Thank you, we will reply within 24 hours.',
       });
+      setShowSuccessDialog(true);
     } catch (error) {
       console.error('Error saving inquiry to Firestore:', error);
       setSubmitStatus({
@@ -456,6 +489,84 @@ export default function Contact() {
         </div>
 
       </div>
+
+      {/* Submission Success Dialog & Confetti Portal */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <>
+            {showSuccessDialog && (
+              <Confetti
+                width={windowSize.width}
+                height={windowSize.height}
+                numberOfPieces={260}
+                recycle={true}
+                colors={['#CCFF00', '#0038FF', '#FFFFFF', '#FF6B9D', '#25D366', '#FFA94D']}
+                style={{ position: 'fixed', inset: 0, zIndex: 110, pointerEvents: 'none' }}
+              />
+            )}
+
+            <AnimatePresence>
+              {showSuccessDialog && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onClick={() => setShowSuccessDialog(false)}
+                  className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="inquiry-success-title"
+                >
+                  <motion.div
+                    initial={{ scale: 0.9, opacity: 0, y: 20 }}
+                    animate={{ scale: 1, opacity: 1, y: 0 }}
+                    exit={{ scale: 0.92, opacity: 0, y: 12 }}
+                    transition={{ duration: 0.25, ease: 'easeOut' }}
+                    onClick={(e) => e.stopPropagation()}
+                    className="relative w-full max-w-md bg-white text-black border-[4px] border-black rounded-[2rem] p-6 sm:p-8 shadow-[8px_8px_0px_#000] text-center"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setShowSuccessDialog(false)}
+                      aria-label="Close confirmation dialog"
+                      className="absolute top-4 right-4 w-9 h-9 rounded-full border-2 border-black bg-[#F8F9FA] hover:bg-[#CCFF00] flex items-center justify-center shadow-[2px_2px_0px_#000] transition-colors cursor-pointer"
+                    >
+                      <X size={16} className="text-black" />
+                    </button>
+
+                    <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#CCFF00] border-[3px] border-black shadow-[4px_4px_0px_#000] flex items-center justify-center">
+                      <CheckCircle2 size={32} className="text-black" />
+                    </div>
+
+                    <span className="text-[11px] uppercase tracking-widest font-black text-[#0038FF] block mb-2">
+                      // Submission Confirmed
+                    </span>
+
+                    <h3
+                      id="inquiry-success-title"
+                      className="text-xl sm:text-2xl font-black text-black leading-snug mb-3"
+                    >
+                      Inquiry sent! Thank you, we will reply within 24 hours.
+                    </h3>
+
+                    <p className="text-xs sm:text-sm font-bold text-black/65 mb-6">
+                      Your project details have been saved. We will get back to you shortly via email or WhatsApp.
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowSuccessDialog(false)}
+                      className="w-full py-3.5 px-6 text-sm font-black uppercase text-black bg-[#CCFF00] hover:bg-black hover:text-white border-[3px] border-black rounded-2xl shadow-[4px_4px_0px_#000] hover:shadow-[2px_2px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] transition-all duration-200 cursor-pointer"
+                    >
+                      Done
+                    </button>
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </>,
+          document.body
+        )}
     </section>
   );
 }

@@ -45,7 +45,6 @@ export default function Footer({ onOpenAdmin, isAuthenticated }) {
           <span className="hidden md:inline text-white/10">|</span>
           {onOpenAdmin && (
             <>
-              <span className="hidden md:inline text-white/10">|</span>
               <button
                 type="button"
                 onClick={onOpenAdmin}
