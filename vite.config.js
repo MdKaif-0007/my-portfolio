@@ -60,6 +60,6 @@ export default defineConfig({
     }),
   ],
   server: {
-    allowedHosts: ['wyoming-hospitality-handbags-thompson.trycloudflare.com'],
+    allowedHosts: ['pants-walked-eye-officially.trycloudflare.com'],
   },
 })

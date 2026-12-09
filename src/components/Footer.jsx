@@ -43,7 +43,6 @@ export default function Footer({ onOpenAdmin, isAuthenticated }) {
         <div className="flex flex-col md:flex-row items-center gap-3 md:gap-8 text-xs font-bold text-white/80 text-center md:text-left">
           <span>&copy; {currentYear} PORTFOLIO. All rights reserved.</span>
           <span className="hidden md:inline text-white/10">|</span>
-          <span>Built with React, Framer Motion &amp; Tailwind CSS</span>
           {onOpenAdmin && (
             <>
               <span className="hidden md:inline text-white/10">|</span>

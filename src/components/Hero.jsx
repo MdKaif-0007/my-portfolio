@@ -33,7 +33,7 @@ const ArrowBlack2 = () => (
 );
 
 const CircularBadge = () => (
-  <div className="relative w-24 h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 bg-[#CCFF00] rounded-full flex items-center justify-center shadow-xl rotate-12 hover:scale-105 transition-transform cursor-pointer border-[3px] border-black/5">
+  <div className="relative w-30 h-30 sm:w-28 sm:h-28 md:w-36 md:h-36 bg-[#CCFF00] rounded-full flex items-center justify-center shadow-xl rotate-12 hover:scale-105 transition-transform cursor-pointer border-[3px] border-black/5">
     <div className="absolute inset-1 animate-[spin_10s_linear_infinite]">
       <svg viewBox="0 0 100 100" className="w-full h-full">
         <path id="circlePath" d="M 50, 50 m -36, 0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0" fill="none" />
@@ -253,7 +253,7 @@ export default function Hero() {
               />
             </div>
 
-            {/* ARCHITECT */}
+            {/* Web & App */}
             <div className="w-full flex justify-start pl-[6%] sm:pl-[12%] md:pl-[24%] relative z-10">
               <ShutterText
                 text="Web & App"
@@ -280,14 +280,14 @@ export default function Hero() {
           <motion.div
             animate={{ y: [0, -15, 0] }}
             transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute bottom-[6%] sm:bottom-[12%] md:bottom-[16%] left-[3%] md:left-[3%] z-30 pointer-events-auto"
+            className="absolute bottom-[10%] sm:bottom-[12%] md:bottom-[16%] left-[3%] md:left-[3%] z-30 pointer-events-auto"
           >
             <div className="w-28 sm:w-32 md:w-44 aspect-[3/3.5] bg-white/20 backdrop-blur-md border border-white/40 rounded-[1.5rem] md:rounded-[2rem] p-2.5 sm:p-3.5 md:p-4 flex flex-col items-center justify-center rotate-[-12deg] shadow-2xl hover:rotate-0 transition-transform duration-500">
               <div className="w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 bg-[#CCFF00] rounded-full flex items-center justify-center mb-2 sm:mb-3 shadow-inner border-[3px] border-white/50 overflow-hidden">
                 <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Jasper&backgroundColor=CCFF00" alt="Avatar" className="w-full h-full object-cover" />
               </div>
               <div className="text-center mt-0.5 sm:mt-1">
-                <p className="font-bold text-[9px] sm:text-[10px] md:text-xs text-white">react_developer.tsx</p>
+                <p className="font-bold text-[9px] sm:text-[10px] md:text-xs text-white">react_developer.jsx</p>
                 <p className="text-[7px] sm:text-[8px] md:text-[10px] text-white/80 mt-0.5 font-bold">useState() &amp; useEffect()</p>
               </div>
             </div>
@@ -298,7 +298,7 @@ export default function Hero() {
             <img
               src={logo}
               alt="MD Kaif Logo"
-              className="w-25 h-25 sm:w-20 sm:h-20 md:w-30 md:h-30 lg:h-35 lg:w-35 rounded-full object-cover border-[1.5px] border-white shadow-sm shrink-0"
+              className="w-30 h-30 sm:w-20 sm:h-20 md:w-30 md:h-30 lg:h-35 lg:w-35 rounded-full object-cover border-[1.5px] border-white shadow-sm shrink-0"
             />
           </div>
 
@@ -320,17 +320,17 @@ export default function Hero() {
           </motion.div>
 
           {/* Decorative Arrow Left */}
-          <div className="hidden sm:block absolute bottom-[10%] left-[2%] md:left-[18%] w-16 h-16 md:w-28 md:h-28 z-20">
+          <div className="absolute bottom-[35%] left-[2%] md:left-[18%] w-16 h-16 md:w-28 md:h-28 z-20">
             <ArrowGreenLeft />
           </div>
 
           {/* Decorative Arrow Right */}
-          <div className="hidden sm:block absolute top-[3%] right-[2%] md:right-[12%] w-16 h-16 md:w-28 md:h-28 z-20">
+          <div className="absolute top-[33%] right-[2%] md:right-[12%] w-16 h-16 md:w-28 md:h-28 z-20">
             <ArrowGreenRight />
           </div>
 
           {/* Circular Badge */}
-          <div className="absolute bottom-[4%] sm:bottom-[6%] right-[3%] md:right-[5%] z-40 pointer-events-auto">
+          <div className="absolute bottom-[12%] sm:bottom-[6%] right-[3%] md:right-[5%] z-40 pointer-events-auto">
             <CircularBadge />
           </div>
 

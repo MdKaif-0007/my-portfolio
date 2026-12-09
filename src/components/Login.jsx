@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Eye, EyeOff, Lock, Mail } from 'lucide-react';
-import { signInWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
+import { signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
 import logo from '../assets/logo.png';
+
+const ADMIN_GOOGLE_EMAIL = 'kaif45305@gmail.com';
 
 function getAuthErrorMessage(error) {
   switch (error?.code) {
@@ -72,7 +74,15 @@ export default function Login({ onLoginSuccess, onBack }) {
 
     setIsGoogleLoading(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      const result = await signInWithPopup(auth, googleProvider);
+      const signedInEmail = result?.user?.email?.trim().toLowerCase();
+
+      if (signedInEmail !== ADMIN_GOOGLE_EMAIL) {
+        await signOut(auth);
+        setErrorMessage('You are not an admin.');
+        return;
+      }
+
       onLoginSuccess?.();
     } catch (error) {
       setErrorMessage(getAuthErrorMessage(error));

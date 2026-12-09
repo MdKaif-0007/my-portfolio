@@ -77,6 +77,18 @@ export default function App() {
       return;
     }
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      const isGoogleUser = currentUser?.providerData?.some(
+        (provider) => provider.providerId === 'google.com'
+      );
+      const isAuthorizedGoogleAdmin =
+        currentUser?.email?.trim().toLowerCase() === 'kaif45305@gmail.com';
+
+      if (isGoogleUser && !isAuthorizedGoogleAdmin) {
+        setUser(null);
+        setAuthLoading(false);
+        return;
+      }
+
       setUser(currentUser);
       setAuthLoading(false);
     });
