@@ -25,6 +25,8 @@ function getAuthErrorMessage(error) {
       return 'Sign-in request was cancelled. Please try again.';
     case 'auth/account-exists-with-different-credential':
       return 'An account already exists with this email using a different sign-in method.';
+    case 'auth/unauthorized-domain':
+      return `This domain (${window.location.hostname}) is not authorized for Google Sign-In. Add it in Firebase Console → Authentication → Settings → Authorized domains.`;
     default:
       return error?.message || 'Unable to sign in. Please try again.';
   }
