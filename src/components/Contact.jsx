@@ -110,7 +110,7 @@ export default function Contact() {
 
     setIsSubmitting(true);
     try {
-      await addDoc(collection(db, 'portfolio_inquiries'), {
+      const docRef = await addDoc(collection(db, 'portfolio_inquiries'), {
         service: selectedService,
         name: trimmedName,
         phone: trimmedPhone,
@@ -119,6 +119,22 @@ export default function Contact() {
         message: trimmedMessage,
         createdAt: serverTimestamp(),
       });
+
+      // Notify owner devices via Vercel serverless endpoint (works on Spark plan without Blaze Cloud Functions)
+      void fetch('/api/notify-inquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          inquiryId: docRef.id,
+          service: selectedService,
+          name: trimmedName,
+          phone: trimmedPhone,
+          email: trimmedEmail,
+          budget: numericBudget,
+          message: trimmedMessage,
+        }),
+      }).catch(() => {});
 
       setSelectedService('Website');
       setName('');

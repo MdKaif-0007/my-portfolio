@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Bell, BellRing, ChevronDown, ChevronLeft, ChevronRight, LogOut, Mail, Phone, Search, Trash2 } from 'lucide-react';
 import { collection, deleteDoc, doc, onSnapshot } from 'firebase/firestore';
@@ -47,6 +47,65 @@ export default function DashboardContact({ user, onLogout, onGoHome }) {
     return Notification.permission;
   });
   const [pushFeedback, setPushFeedback] = useState('');
+  const [liveAlert, setLiveAlert] = useState(null);
+  const initialSnapshotLoadedRef = useRef(false);
+  const seenInquiryIdsRef = useRef(new Set());
+  const notifiedInquiryIdsRef = useRef(new Set());
+
+  const triggerDeviceNotification = useCallback(async ({ title, body, tag, url = '/dashboard', inquiryId }) => {
+    if (inquiryId) {
+      if (notifiedInquiryIdsRef.current.has(inquiryId)) {
+        return { shown: false, reason: 'duplicate' };
+      }
+      notifiedInquiryIdsRef.current.add(inquiryId);
+    }
+
+    setLiveAlert({
+      id: tag || String(Date.now()),
+      title,
+      body,
+    });
+
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+      return { shown: false, reason: 'permission' };
+    }
+
+    const options = {
+      body,
+      icon: '/web-app-manifest-192x192.png',
+      badge: '/favicon-96x96.png',
+      tag: tag || `portfolio-alert-${Date.now()}`,
+      renotify: true,
+      data: { url },
+    };
+
+    try {
+      const registration =
+        (await navigator.serviceWorker?.getRegistration()) ||
+        (await Promise.race([
+          navigator.serviceWorker?.ready,
+          new Promise((resolve) => setTimeout(() => resolve(null), 1500)),
+        ]));
+
+      if (registration?.active) {
+        try {
+          await registration.showNotification(title, options);
+          return { shown: true, method: 'sw' };
+        } catch (swErr) {
+          console.warn('SW showNotification failed, falling back to window Notification:', swErr);
+        }
+      }
+
+      const desktopNotice = new Notification(title, options);
+      desktopNotice.onclick = () => {
+        window.focus();
+      };
+      return { shown: true, method: 'window' };
+    } catch (err) {
+      console.error('Failed to display browser notification:', err);
+      return { shown: false, reason: 'error', error: err };
+    }
+  }, []);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -57,29 +116,16 @@ export default function DashboardContact({ user, onLogout, onGoHome }) {
       if (!active) return;
       const title = payload?.notification?.title || payload?.data?.title || 'New Portfolio Inquiry';
       const body = payload?.notification?.body || payload?.data?.body || '';
+      const inquiryId = payload?.data?.inquiryId || undefined;
       setPushFeedback(body ? `${title}: ${body}` : title);
 
-      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        try {
-          const registration = await navigator.serviceWorker?.getRegistration();
-          if (registration) {
-            await registration.showNotification(title, {
-              body,
-              icon: '/web-app-manifest-192x192.png',
-              badge: '/favicon-96x96.png',
-              tag: payload?.data?.inquiryId || 'portfolio-inquiry',
-              data: { url: payload?.data?.url || '/dashboard' },
-            });
-          } else {
-            new Notification(title, {
-              body,
-              icon: '/web-app-manifest-192x192.png',
-            });
-          }
-        } catch {
-          // Ignore foreground OS notification errors
-        }
-      }
+      await triggerDeviceNotification({
+        title,
+        body,
+        tag: inquiryId ? `inquiry-${inquiryId}` : `fcm-${Date.now()}`,
+        url: payload?.data?.url || '/dashboard',
+        inquiryId,
+      });
     }).then((unsub) => {
       if (active) {
         unsubscribe = unsub;
@@ -92,7 +138,7 @@ export default function DashboardContact({ user, onLogout, onGoHome }) {
       active = false;
       unsubscribe?.();
     };
-  }, [user]);
+  }, [user, triggerDeviceNotification]);
 
   const handleEnablePush = async () => {
     setPushLoading(true);
@@ -111,24 +157,27 @@ export default function DashboardContact({ user, onLogout, onGoHome }) {
 
   const handleTestNotification = async () => {
     try {
-      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
-        setPushFeedback('Please enable push alerts first.');
+      if (typeof Notification === 'undefined') {
+        setPushFeedback('Browser notifications are not supported in this browser.');
         return;
       }
-      const registration = await navigator.serviceWorker?.getRegistration();
-      const options = {
-        body: 'Notifications are working on this device.',
-        icon: '/web-app-manifest-192x192.png',
-        badge: '/favicon-96x96.png',
-        tag: 'portfolio-test-alert',
-        data: { url: '/dashboard' },
-      };
-      if (registration) {
-        await registration.showNotification('Test Alert - Portfolio Inbox', options);
-      } else {
-        new Notification('Test Alert - Portfolio Inbox', options);
+      if (Notification.permission !== 'granted') {
+        setPushFeedback('Please click "Enable Push Alerts" and allow notifications first.');
+        return;
       }
-      setPushFeedback('Test notification triggered on this device.');
+      const res = await triggerDeviceNotification({
+        title: 'Test Alert - Portfolio Inbox',
+        body: 'Notifications are active on this device.',
+        tag: `portfolio-test-alert-${Date.now()}`,
+        url: '/dashboard',
+      });
+      if (res.shown) {
+        setPushFeedback(
+          'Test notification sent! If no banner popped up on desktop, allow browser notifications in Windows/macOS Settings and turn off Do Not Disturb.'
+        );
+      } else {
+        setPushFeedback('Browser permission is granted, but the OS notification could not be displayed.');
+      }
     } catch (error) {
       console.error('Failed to trigger test notification:', error);
       setPushFeedback(error?.message || 'Could not display test notification.');
@@ -161,6 +210,9 @@ export default function DashboardContact({ user, onLogout, onGoHome }) {
 
       if (cancelled) return;
 
+      initialSnapshotLoadedRef.current = false;
+      seenInquiryIdsRef.current = new Set();
+
       const inquiriesRef = collection(db, 'portfolio_inquiries');
       unsubscribe = onSnapshot(
         inquiriesRef,
@@ -175,6 +227,30 @@ export default function DashboardContact({ user, onLogout, onGoHome }) {
               const bTime = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
               return bTime - aTime;
             });
+
+          if (!initialSnapshotLoadedRef.current) {
+            snapshot.docs.forEach((d) => seenInquiryIdsRef.current.add(d.id));
+            initialSnapshotLoadedRef.current = true;
+          } else {
+            snapshot.docChanges().forEach((change) => {
+              if (change.type === 'added' && !seenInquiryIdsRef.current.has(change.doc.id)) {
+                seenInquiryIdsRef.current.add(change.doc.id);
+                const lead = change.doc.data() || {};
+                const service = lead.service || 'Project';
+                const name = lead.name || 'New Client';
+                const budgetText = formatBudget(lead.budget);
+                const phoneText = lead.phone ? ` - ${lead.phone}` : '';
+                triggerDeviceNotification({
+                  title: `New ${service} Lead: ${name}`,
+                  body: `${budgetText}${phoneText}`,
+                  tag: `inquiry-${change.doc.id}`,
+                  url: '/dashboard',
+                  inquiryId: change.doc.id,
+                });
+              }
+            });
+          }
+
           setInquiries(docs);
           setErrorMsg('');
           setLoading(false);
@@ -205,7 +281,7 @@ export default function DashboardContact({ user, onLogout, onGoHome }) {
       cancelled = true;
       unsubscribe();
     };
-  }, [user, reloadTick]);
+  }, [user, reloadTick, triggerDeviceNotification]);
 
   const stats = useMemo(() => {
     const total = inquiries.length;
@@ -375,6 +451,39 @@ export default function DashboardContact({ user, onLogout, onGoHome }) {
             Real-time view of all leads submitted through your portfolio contact form.
           </p>
         </div>
+
+        {/* Live In-App Notification Banner */}
+        <AnimatePresence>
+          {liveAlert && (
+            <motion.div
+              initial={{ opacity: 0, y: -12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              className="mb-4 bg-[#CCFF00] text-black border-[3px] border-black rounded-2xl p-3.5 sm:p-4 shadow-[4px_4px_0px_#000] flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl border-2 border-black bg-white flex items-center justify-center shrink-0">
+                  <BellRing size={17} className="text-black" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-black leading-tight break-words">{liveAlert.title}</p>
+                  {liveAlert.body && (
+                    <p className="text-[11px] sm:text-xs font-bold text-black/80 mt-0.5 break-words">
+                      {liveAlert.body}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLiveAlert(null)}
+                className="px-3 py-1.5 text-[11px] font-black uppercase bg-black text-white rounded-xl cursor-pointer shrink-0"
+              >
+                Dismiss
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Mobile / PWA Push Notification Bar */}
         <div className="mb-6 sm:mb-8 bg-white text-black border-[3px] border-black rounded-2xl p-3.5 sm:p-4 shadow-[4px_4px_0px_#000] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
