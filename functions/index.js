@@ -215,10 +215,6 @@ async function sendPushAlert({ inquiryId, inquiry }) {
 
   const response = await getMessaging().sendEachForMulticast({
     tokens: tokenDocs.map((entry) => entry.token),
-    notification: {
-      title,
-      body,
-    },
     data: {
       inquiryId: String(inquiryId),
       service: String(inquiry.service || ''),
@@ -229,6 +225,9 @@ async function sendPushAlert({ inquiryId, inquiry }) {
       url: '/dashboard',
     },
     webpush: {
+      headers: {
+        Urgency: 'high',
+      },
       fcmOptions: {
         link: '/dashboard',
       },

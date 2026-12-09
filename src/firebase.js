@@ -63,15 +63,21 @@ async function registerOwnerPushToken(vapidKey = import.meta.env.VITE_FIREBASE_V
   }
 
   let registration = await navigator.serviceWorker.getRegistration();
-  if (!registration) {
+  if (!registration && import.meta.env.PROD) {
     registration = await navigator.serviceWorker.register('/sw.js', { type: 'module' });
   }
-  await navigator.serviceWorker.ready;
+
+  const readyRegistration = await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('Service worker took too long to activate. Please reload and try again.')), 8000);
+    }),
+  ]);
 
   const messaging = getMessaging(app);
   const token = await getToken(messaging, {
     vapidKey,
-    serviceWorkerRegistration: registration,
+    serviceWorkerRegistration: readyRegistration,
   });
 
   if (!token) {

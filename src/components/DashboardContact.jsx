@@ -53,11 +53,33 @@ export default function DashboardContact({ user, onLogout, onGoHome }) {
     let unsubscribe = () => {};
     let active = true;
 
-    subscribeForegroundPush((payload) => {
+    subscribeForegroundPush(async (payload) => {
       if (!active) return;
       const title = payload?.notification?.title || payload?.data?.title || 'New Portfolio Inquiry';
       const body = payload?.notification?.body || payload?.data?.body || '';
       setPushFeedback(body ? `${title}: ${body}` : title);
+
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          const registration = await navigator.serviceWorker?.getRegistration();
+          if (registration) {
+            await registration.showNotification(title, {
+              body,
+              icon: '/web-app-manifest-192x192.png',
+              badge: '/favicon-96x96.png',
+              tag: payload?.data?.inquiryId || 'portfolio-inquiry',
+              data: { url: payload?.data?.url || '/dashboard' },
+            });
+          } else {
+            new Notification(title, {
+              body,
+              icon: '/web-app-manifest-192x192.png',
+            });
+          }
+        } catch {
+          // Ignore foreground OS notification errors
+        }
+      }
     }).then((unsub) => {
       if (active) {
         unsubscribe = unsub;
@@ -84,6 +106,32 @@ export default function DashboardContact({ user, onLogout, onGoHome }) {
       setPushFeedback(error?.message || 'Could not enable push notifications.');
     } finally {
       setPushLoading(false);
+    }
+  };
+
+  const handleTestNotification = async () => {
+    try {
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+        setPushFeedback('Please enable push alerts first.');
+        return;
+      }
+      const registration = await navigator.serviceWorker?.getRegistration();
+      const options = {
+        body: 'Notifications are working on this device.',
+        icon: '/web-app-manifest-192x192.png',
+        badge: '/favicon-96x96.png',
+        tag: 'portfolio-test-alert',
+        data: { url: '/dashboard' },
+      };
+      if (registration) {
+        await registration.showNotification('Test Alert - Portfolio Inbox', options);
+      } else {
+        new Notification('Test Alert - Portfolio Inbox', options);
+      }
+      setPushFeedback('Test notification triggered on this device.');
+    } catch (error) {
+      console.error('Failed to trigger test notification:', error);
+      setPushFeedback(error?.message || 'Could not display test notification.');
     }
   };
 
@@ -353,18 +401,29 @@ export default function DashboardContact({ user, onLogout, onGoHome }) {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleEnablePush}
-            disabled={pushLoading || pushStatus === 'unsupported'}
-            className="px-4 py-2 text-[11px] sm:text-xs font-black uppercase bg-[#CCFF00] hover:bg-black hover:text-white text-black border-2 border-black rounded-xl shadow-[2px_2px_0px_#000] transition-colors cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {pushLoading
-              ? 'Enabling...'
-              : pushStatus === 'granted'
-                ? 'Refresh Token'
-                : 'Enable Push Alerts'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {pushStatus === 'granted' && (
+              <button
+                type="button"
+                onClick={handleTestNotification}
+                className="px-3.5 py-2 text-[11px] sm:text-xs font-black uppercase bg-white hover:bg-[#F8F9FA] text-black border-2 border-black rounded-xl shadow-[2px_2px_0px_#000] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                Test Alert
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleEnablePush}
+              disabled={pushLoading || pushStatus === 'unsupported'}
+              className="px-4 py-2 text-[11px] sm:text-xs font-black uppercase bg-[#CCFF00] hover:bg-black hover:text-white text-black border-2 border-black rounded-xl shadow-[2px_2px_0px_#000] transition-colors cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {pushLoading
+                ? 'Enabling...'
+                : pushStatus === 'granted'
+                  ? 'Refresh Token'
+                  : 'Enable Push Alerts'}
+            </button>
+          </div>
         </div>
 
         {/* Summary Stats */}

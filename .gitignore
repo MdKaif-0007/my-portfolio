@@ -14,6 +14,7 @@ functions/node_modules
 !.env.example
 dist
 dist-ssr
+dev-dist
 *.local
 
 # Editor directories and files

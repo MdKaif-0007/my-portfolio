@@ -126,10 +126,7 @@ export default function Contact() {
       setEmail('');
       setBudget(String(MIN_BUDGET));
       setMessage('');
-      setSubmitStatus({
-        type: 'success',
-        text: 'Inquiry sent! Thank you, we will reply within 24 hours.',
-      });
+      setSubmitStatus(null);
       setShowSuccessDialog(true);
     } catch (error) {
       console.error('Error saving inquiry to Firestore:', error);
@@ -459,13 +456,12 @@ export default function Contact() {
                 />
               </div>
 
-              {/* Status Feedback Banner */}
-              {submitStatus && (
+              {/* Error Feedback Banner */}
+              {submitStatus?.type === 'error' && (
                 <div
-                  role="status"
+                  role="alert"
                   aria-live="polite"
-                  className={`p-3.5 rounded-2xl border-[3px] border-black text-xs font-black shadow-[3px_3px_0px_#000] ${submitStatus.type === 'success' ? 'bg-[#CCFF00] text-black' : 'bg-red-200 text-black'
-                    }`}
+                  className="p-3.5 rounded-2xl border-[3px] border-black bg-red-200 text-black text-xs font-black shadow-[3px_3px_0px_#000]"
                 >
                   {submitStatus.text}
                 </div>

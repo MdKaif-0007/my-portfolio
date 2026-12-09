@@ -59,6 +59,10 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,jpeg,webp,woff2}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
+      devOptions: {
+        enabled: true,
+        type: 'module',
+      },
     }),
   ],
   server: {

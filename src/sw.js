@@ -9,11 +9,20 @@ clientsClaim();
 cleanupOutdatedCaches();
 
 // Precache all assets injected by vite-plugin-pwa (injectManifest)
-precacheAndRoute(self.__WB_MANIFEST || []);
+const manifestEntries = self.__WB_MANIFEST || [];
+precacheAndRoute(manifestEntries);
 
 // SPA navigation fallback for client routes (/all-projects, /login, /dashboard)
-const navigationHandler = createHandlerBoundToURL('/index.html');
-registerRoute(new NavigationRoute(navigationHandler));
+// Only register when index.html is precached (production build); in dev mode manifestEntries is empty.
+const hasPrecachedIndex = manifestEntries.some((entry) => {
+  const url = typeof entry === 'string' ? entry : entry?.url;
+  return url === '/index.html' || url === 'index.html';
+});
+
+if (hasPrecachedIndex) {
+  const navigationHandler = createHandlerBoundToURL('/index.html');
+  registerRoute(new NavigationRoute(navigationHandler));
+}
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -44,7 +53,7 @@ if (
       'You received a new lead from your portfolio contact form.';
     const targetUrl = payload?.data?.url || '/dashboard';
 
-    self.registration.showNotification(title, {
+    return self.registration.showNotification(title, {
       body,
       icon: '/web-app-manifest-192x192.png',
       badge: '/favicon-96x96.png',
