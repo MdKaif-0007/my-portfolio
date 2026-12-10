@@ -56,8 +56,8 @@ export const projects = [
     description: 'An offline-first React Native khata and expense-splitting mobile app with a calculator keypad, UPI reminder cards, PDF statements, and gesture actions.',
     image: vyaparsplitImg,
     tech: ['React Native', 'Expo', 'NativeWind', 'Zustand', 'MMKV'],
-    live: 'https://expo.dev/@mdkaif/vyaparsplit',
-    github: 'https://github.com/mdkaif/vyaparsplit',
+    live: 'https://expo.dev/accounts/md-kaif/projects/vyaparsplit/builds/3a91ccfa-c395-41a5-9bb3-3afc4d9bc7fa',
+    github: 'https://github.com/MdKaif-0007/vyaparsplit-app',
     category: 'React Native'
   },
 ];
