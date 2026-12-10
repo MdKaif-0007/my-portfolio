@@ -4,6 +4,7 @@ import propvaultImg from '../assets/project-propvault.png';
 import shipfastImg from '../assets/project-shipfast.png';
 import cartcraftImg from '../assets/project-cartcraft.png';
 import vyaparsplitImg from '../assets/project-vyaparsplit.jpeg';
+import coachdeskImg from '../assets/project-coachdesk.jpeg';
 
 export const projects = [
   {
@@ -58,6 +59,15 @@ export const projects = [
     tech: ['React Native', 'Expo', 'NativeWind', 'Zustand', 'MMKV'],
     live: 'https://expo.dev/accounts/md-kaif/projects/vyaparsplit/builds/3a91ccfa-c395-41a5-9bb3-3afc4d9bc7fa',
     github: 'https://github.com/MdKaif-0007/vyaparsplit-app',
+    category: 'React Native'
+  },
+  {
+    name: 'CoachDesk',
+    description: 'An offline-first React Native coaching institute and home tutor manager with 2-tap attendance, UPI QR fee ledgers, WhatsApp parent alerts, MCQ scorecards, and PDF receipts.',
+    image: coachdeskImg,
+    tech: ['React Native', 'Expo', 'NativeWind', 'Zustand', 'TanStack Query'],
+    live: 'https://expo.dev/accounts/md-kaif/projects/coachdesk-institute-app/builds/c43a849f-3687-48d6-bd5f-817c65a1d682',
+    github: 'https://github.com/MdKaif-0007/institute-app',
     category: 'React Native'
   },
 ];
