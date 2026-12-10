@@ -11,8 +11,8 @@ export const projects = [
     description: 'A SaaS appointment booking and deposit checkout platform combining a customer booking flow, instant .ics receipts, and an admin schedule dashboard.',
     image: slotflowImg,
     tech: ['React.js', 'Vite', 'Tailwind CSS', 'React Router', 'Firebase'],
-    live: 'https://slotflow-demo.vercel.app',
-    github: 'https://github.com/mdkaif/slotflow',
+    live: 'https://slot-flow-website.vercel.app/',
+    github: 'https://github.com/MdKaif-0007/slot-flow-website',
     category: 'React.js'
   },
   {
@@ -20,8 +20,8 @@ export const projects = [
     description: 'A Stripe-inspired financial and GST invoicing workspace with live A4 invoice previews, cashflow charts, overdue reminders, and accountant CSV exports.',
     image: ledgerpulseImg,
     tech: ['React.js', 'Tailwind CSS', 'Recharts', 'react-to-print'],
-    live: 'https://ledgerpulse-demo.vercel.app',
-    github: 'https://github.com/mdkaif/ledgerpulse',
+    live: 'https://ledgerpulse-dashboard-phi.vercel.app/',
+    github: 'https://github.com/MdKaif-0007/ledgerpulse-dashboard',
     category: 'React.js'
   },
   {
@@ -29,8 +29,8 @@ export const projects = [
     description: 'A real estate discovery and lead-generation platform with instant URL-synced filters, map pins, EMI/rental ROI calculators, and a broker lead inbox.',
     image: propvaultImg,
     tech: ['React.js', 'Tailwind CSS', 'React Router', 'React Leaflet'],
-    live: 'https://propvault-demo.vercel.app',
-    github: 'https://github.com/mdkaif/propvault',
+    live: 'https://prop-vault-website.vercel.app/',
+    github: 'https://github.com/MdKaif-0007/prop-vault-website',
     category: 'React.js'
   },
   {
@@ -38,8 +38,8 @@ export const projects = [
     description: 'A high-converting productized agency website featuring an interactive ROI calculator, INR/USD pricing switcher, case study teardowns, and multi-step lead flow.',
     image: shipfastImg,
     tech: ['React.js', 'Vite', 'Tailwind CSS', 'Framer Motion'],
-    live: 'https://shipfastb2b-demo.vercel.app',
-    github: 'https://github.com/mdkaif/shipfast-b2b',
+    live: 'https://shipfast-b2b-website.vercel.app/',
+    github: 'https://github.com/MdKaif-0007/shipfast-b2b-website',
     category: 'React.js'
   },
   {
@@ -47,8 +47,8 @@ export const projects = [
     description: 'A multi-category D2C storefront across bags, bottles, purses, watches, clothes, and shoes with variant swatches, PIN delivery checks, and a slide-over cart drawer.',
     image: cartcraftImg,
     tech: ['React.js', 'Vite', 'Tailwind CSS', 'React Router'],
-    live: 'https://cartcraft-demo.vercel.app',
-    github: 'https://github.com/mdkaif/cartcraft',
+    live: 'https://cart-craft-website.vercel.app/',
+    github: 'https://github.com/MdKaif-0007/cart-craft-website',
     category: 'React.js'
   },
   {
